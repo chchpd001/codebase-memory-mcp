@@ -2373,6 +2373,10 @@ static char *read_file_lines(const char *path, int start, int end) {
 
     size_t cap = CBM_SZ_4K;
     char *buf = malloc(cap);
+    if (!buf) {
+        (void)fclose(fp);
+        return NULL;
+    }
     size_t len = 0;
     buf[0] = '\0';
 
@@ -2390,6 +2394,10 @@ static char *read_file_lines(const char *path, int start, int end) {
         while (len + ll + SKIP_ONE > cap) {
             cap *= PAIR_LEN;
             buf = safe_realloc(buf, cap);
+            if (!buf) {
+                (void)fclose(fp);
+                return NULL;
+            }
         }
         memcpy(buf + len, line, ll);
         len += ll;
@@ -2449,6 +2457,11 @@ static char *handle_cross_repo_mode(const char *repo_path, const char *args) {
 
     int tp_count = (int)yyjson_arr_size(tp_arr);
     const char **targets = malloc((size_t)tp_count * sizeof(char *));
+    if (!targets) {
+        yyjson_doc_free(jdoc);
+        free(project);
+        return cbm_mcp_text_result("{\"error\":\"allocation failure\"}", true);
+    }
     size_t idx;
     size_t max;
     yyjson_val *val;

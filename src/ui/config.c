@@ -46,9 +46,15 @@ void cbm_ui_config_load(cbm_ui_config_t *cfg) {
         return;
     }
 
-    fseek(f, 0, SEEK_END);
+    if (fseek(f, 0, SEEK_END) != 0) {
+        fclose(f);
+        return;
+    }
     long len = ftell(f);
-    fseek(f, 0, SEEK_SET);
+    if (fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return;
+    }
 
     if (len <= 0 || len > 4096) {
         fclose(f);
@@ -129,8 +135,11 @@ void cbm_ui_config_save(const cbm_ui_config_t *cfg) {
         return;
     }
 
-    fwrite(json, SKIP_ONE, json_len, f);
+    size_t written = fwrite(json, SKIP_ONE, json_len, f);
     fclose(f);
+    if (written != json_len) {
+        cbm_log_error("ui.config.write_fail", "reason", "short_write");
+    }
     free(json);
 
     cbm_log_debug("ui.config.saved", "path", path);

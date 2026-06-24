@@ -306,11 +306,19 @@ static char *prepare_stripped_db(const char *db_path, size_t *out_size) {
         return NULL;
     }
 
-    /* Strip indexes from the copy for better compression. */
+    /* Strip indexes from the copy for better compression (best-effort). */
     sqlite3 *tmp_db = NULL;
     if (sqlite3_open_v2(tmp_path, &tmp_db, SQLITE_OPEN_READWRITE, NULL) == SQLITE_OK) {
-        sqlite3_exec(tmp_db, DROP_INDEXES_SQL, NULL, NULL, NULL);
-        sqlite3_exec(tmp_db, "VACUUM;", NULL, NULL, NULL);
+        char *idx_err = NULL;
+        if (sqlite3_exec(tmp_db, DROP_INDEXES_SQL, NULL, NULL, &idx_err) != SQLITE_OK) {
+            cbm_log_warn("artifact.strip_indexes", "err", idx_err ? idx_err : "unknown");
+            sqlite3_free(idx_err);
+        }
+        char *vac_err = NULL;
+        if (sqlite3_exec(tmp_db, "VACUUM;", NULL, NULL, &vac_err) != SQLITE_OK) {
+            cbm_log_warn("artifact.vacuum", "err", vac_err ? vac_err : "unknown");
+            sqlite3_free(vac_err);
+        }
         sqlite3_close(tmp_db);
     }
 

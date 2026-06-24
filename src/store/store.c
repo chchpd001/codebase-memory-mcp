@@ -925,7 +925,12 @@ int cbm_store_dump_to_file(cbm_store_t *s, const char *dest_path) {
     }
 
     /* Enable WAL on the dumped file so readers can connect concurrently */
-    sqlite3_exec(dest_db, "PRAGMA journal_mode = WAL;", NULL, NULL, NULL);
+    {
+        int wal_rc = sqlite3_exec(dest_db, "PRAGMA journal_mode = WAL;", NULL, NULL, NULL);
+        if (wal_rc != SQLITE_OK) {
+            cbm_log_warn("dump.wal_pragma", "err", sqlite3_errmsg(dest_db));
+        }
+    }
     sqlite3_close(dest_db);
 
     /* Atomic rename: old WAL/SHM become stale and get recreated by
@@ -996,11 +1001,21 @@ int cbm_store_list_projects(cbm_store_t *s, cbm_project_t **out, int *count) {
     int cap = ST_INIT_CAP_8;
     int n = 0;
     cbm_project_t *arr = malloc(cap * sizeof(cbm_project_t));
+    if (!arr) {
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             arr = safe_realloc(arr, cap * sizeof(cbm_project_t));
+            if (!arr) {
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         arr[n].name = heap_strdup((const char *)sqlite3_column_text(stmt, 0));
         arr[n].indexed_at = heap_strdup((const char *)sqlite3_column_text(stmt, SKIP_ONE));
@@ -1164,10 +1179,20 @@ int cbm_store_find_nodes_by_name_any(cbm_store_t *s, const char *name, cbm_node_
     int cap = ST_INIT_CAP_16;
     int n = 0;
     cbm_node_t *arr = malloc(cap * sizeof(cbm_node_t));
+    if (!arr) {
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             arr = safe_realloc(arr, cap * sizeof(cbm_node_t));
+            if (!arr) {
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         scan_node(stmt, &arr[n]);
         n++;
@@ -1222,11 +1247,21 @@ static int find_nodes_generic(cbm_store_t *s, sqlite3_stmt **slot, const char *s
     int cap = ST_INIT_CAP_16;
     int n = 0;
     cbm_node_t *arr = malloc(cap * sizeof(cbm_node_t));
+    if (!arr) {
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             arr = safe_realloc(arr, cap * sizeof(cbm_node_t));
+            if (!arr) {
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         scan_node(stmt, &arr[n]);
         n++;
@@ -1411,11 +1446,21 @@ static int find_edges_generic(cbm_store_t *s, sqlite3_stmt **slot, const char *s
     int cap = ST_INIT_CAP_16;
     int n = 0;
     cbm_edge_t *arr = malloc(cap * sizeof(cbm_edge_t));
+    if (!arr) {
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             arr = safe_realloc(arr, cap * sizeof(cbm_edge_t));
+            if (!arr) {
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         scan_edge(stmt, &arr[n]);
         n++;
@@ -1572,7 +1617,10 @@ int cbm_store_insert_edge_batch(cbm_store_t *s, const cbm_edge_t *edges, int cou
         return CBM_STORE_OK;
     }
 
-    exec_sql(s, "BEGIN IMMEDIATE;");
+    int rc = exec_sql(s, "BEGIN IMMEDIATE;");
+    if (rc != CBM_STORE_OK) {
+        return CBM_STORE_ERR;
+    }
     for (int i = 0; i < count; i++) {
         int64_t id = cbm_store_insert_edge(s, &edges[i]);
         if (id == CBM_STORE_ERR) {
@@ -1580,7 +1628,11 @@ int cbm_store_insert_edge_batch(cbm_store_t *s, const cbm_edge_t *edges, int cou
             return CBM_STORE_ERR;
         }
     }
-    exec_sql(s, "COMMIT;");
+    rc = exec_sql(s, "COMMIT;");
+    if (rc != CBM_STORE_OK) {
+        exec_sql(s, "ROLLBACK;");
+        return CBM_STORE_ERR;
+    }
     return CBM_STORE_OK;
 }
 
@@ -1625,11 +1677,21 @@ int cbm_store_get_file_hashes(cbm_store_t *s, const char *project, cbm_file_hash
     int cap = ST_INIT_CAP_16;
     int n = 0;
     cbm_file_hash_t *arr = malloc(cap * sizeof(cbm_file_hash_t));
+    if (!arr) {
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
 
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             arr = safe_realloc(arr, cap * sizeof(cbm_file_hash_t));
+            if (!arr) {
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         arr[n].project = heap_strdup((const char *)sqlite3_column_text(stmt, 0));
         arr[n].rel_path = heap_strdup((const char *)sqlite3_column_text(stmt, SKIP_ONE));
@@ -1705,10 +1767,18 @@ int cbm_store_find_nodes_by_file_overlap(cbm_store_t *s, const char *project, co
     int cap = ST_INIT_CAP_8;
     int n = 0;
     cbm_node_t *nodes = malloc(cap * sizeof(cbm_node_t));
+    if (!nodes) {
+        sqlite3_finalize(stmt);
+        return CBM_STORE_ERR;
+    }
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             nodes = safe_realloc(nodes, cap * sizeof(cbm_node_t));
+            if (!nodes) {
+                sqlite3_finalize(stmt);
+                return CBM_STORE_ERR;
+            }
         }
         memset(&nodes[n], 0, sizeof(cbm_node_t));
         scan_node(stmt, &nodes[n]);
@@ -1761,10 +1831,22 @@ int cbm_store_find_nodes_by_qn_suffix(cbm_store_t *s, const char *project, const
     int cap = ST_INIT_CAP_8;
     int n = 0;
     cbm_node_t *nodes = malloc(cap * sizeof(cbm_node_t));
+    if (!nodes) {
+        sqlite3_finalize(stmt);
+        *out = NULL;
+        *count = 0;
+        return CBM_STORE_ERR;
+    }
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             nodes = safe_realloc(nodes, cap * sizeof(cbm_node_t));
+            if (!nodes) {
+                sqlite3_finalize(stmt);
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         memset(&nodes[n], 0, sizeof(cbm_node_t));
         scan_node(stmt, &nodes[n]);
@@ -1829,6 +1911,10 @@ int cbm_store_list_files(cbm_store_t *s, const char *project, char ***out, int *
     int cap = CBM_SZ_64;
     int n = 0;
     char **files = malloc(cap * sizeof(char *));
+    if (!files) {
+        sqlite3_finalize(stmt);
+        return CBM_STORE_ERR;
+    }
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         const char *fp = (const char *)sqlite3_column_text(stmt, 0);
         if (!fp) {
@@ -1837,6 +1923,12 @@ int cbm_store_list_files(cbm_store_t *s, const char *project, char ***out, int *
         if (n >= cap) {
             cap *= ST_GROWTH;
             files = safe_realloc(files, cap * sizeof(char *));
+            if (!files) {
+                sqlite3_finalize(stmt);
+                *out = NULL;
+                *count = 0;
+                return CBM_STORE_ERR;
+            }
         }
         files[n++] = heap_strdup(fp);
     }
@@ -1861,6 +1953,10 @@ static int query_neighbor_names(sqlite3 *db, const char *sql, int64_t node_id, i
 
     int cap = ST_INIT_CAP_8;
     char **names = malloc((size_t)cap * sizeof(char *));
+    if (!names) {
+        sqlite3_finalize(stmt);
+        return CBM_NOT_FOUND;
+    }
     int count = 0;
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         const char *name = (const char *)sqlite3_column_text(stmt, 0);
@@ -1870,6 +1966,12 @@ static int query_neighbor_names(sqlite3 *db, const char *sql, int64_t node_id, i
         if (count >= cap) {
             cap *= ST_GROWTH;
             names = safe_realloc(names, (size_t)cap * sizeof(char *));
+            if (!names) {
+                sqlite3_finalize(stmt);
+                *out = NULL;
+                *out_count = 0;
+                return CBM_NOT_FOUND;
+            }
         }
         names[count++] = strdup(name);
     }
@@ -2032,10 +2134,18 @@ int cbm_store_find_edges_by_url_path(cbm_store_t *s, const char *project, const 
     int cap = ST_INIT_CAP_8;
     int n = 0;
     cbm_edge_t *edges = malloc(cap * sizeof(cbm_edge_t));
+    if (!edges) {
+        sqlite3_finalize(stmt);
+        return CBM_STORE_ERR;
+    }
     while (sqlite3_step(stmt) == SQLITE_ROW) {
         if (n >= cap) {
             cap *= ST_GROWTH;
             edges = safe_realloc(edges, cap * sizeof(cbm_edge_t));
+            if (!edges) {
+                sqlite3_finalize(stmt);
+                return CBM_STORE_ERR;
+            }
         }
         memset(&edges[n], 0, sizeof(cbm_edge_t));
         scan_edge(stmt, &edges[n]);
