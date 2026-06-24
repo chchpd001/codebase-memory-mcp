@@ -354,7 +354,6 @@ static void handle_process_kill(cbm_http_conn_t *c, const cbm_http_req_t *req) {
         return;
     }
 
-#ifndef _WIN32
     /* Only allow killing PIDs that were spawned by this server (indexing jobs) */
     {
         bool pid_is_ours = false;
@@ -371,7 +370,6 @@ static void handle_process_kill(cbm_http_conn_t *c, const cbm_http_req_t *req) {
             return;
         }
     }
-#endif
 
 #ifdef _WIN32
     HANDLE hproc = OpenProcess(PROCESS_TERMINATE, FALSE, (DWORD)target_pid);
@@ -406,6 +404,13 @@ static void handle_browse(cbm_http_conn_t *c, const cbm_http_req_t *req) {
             snprintf(path, sizeof(path), "%s", home);
         else
             snprintf(path, sizeof(path), "/");
+    }
+
+    /* Reject path traversal attempts (defense-in-depth) */
+    if (strstr(path, "..") != NULL) {
+        cbm_http_replyf(c, 400, g_cors_json,
+                        "{\"error\":\"path traversal not allowed\"}");
+        return;
     }
 
     if (!cbm_is_dir(path)) {
