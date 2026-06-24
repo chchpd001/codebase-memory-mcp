@@ -97,6 +97,10 @@ extern void suite_grammar_probe_g(void);
 extern void suite_incremental(void);
 extern void suite_simhash(void);
 extern void suite_stack_overflow(void);
+extern void suite_profile(void);
+extern void suite_diagnostics(void);
+extern void suite_progress_sink(void);
+extern void suite_hook_augment(void);
 
 /* Free the main thread's thread-local node-type bitset cache before exit so
  * LeakSanitizer (Linux x64) doesn't report it. Worker threads free their own
@@ -249,6 +253,12 @@ int main(void) {
     RUN_SUITE(grammar_probe_g);
 
     RUN_SUITE(incremental);
+
+    /* Coverage improvement suites */
+    RUN_SUITE(profile);
+    RUN_SUITE(diagnostics);
+    RUN_SUITE(progress_sink);
+    RUN_SUITE(hook_augment);
 
     /* Release process-lifetime caches so LeakSanitizer reports no leaks. */
     cbm_kind_in_set_free_cache();
