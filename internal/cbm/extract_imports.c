@@ -73,16 +73,14 @@ static void parse_wit_imports(CBMExtractCtx *ctx);
 static void parse_smithy_imports(CBMExtractCtx *ctx);
 static void parse_hyprlang_imports(CBMExtractCtx *ctx);
 
-// Helper: strip quotes from a string literal
+// Helper: strip quotes from a string literal — delegates to shared utility.
+// Returns an arena-strdup of the original string when no quotes are detected.
 static char *strip_quotes(CBMArena *a, const char *s) {
     if (!s) {
         return NULL;
     }
-    size_t len = strlen(s);
-    if (len >= CBM_QUOTE_PAIR && (s[0] == '"' || s[0] == '\'') && s[len - SKIP_ONE] == s[0]) {
-        return cbm_arena_strndup(a, s + SKIP_ONE, len - PAIR_LEN);
-    }
-    return cbm_arena_strdup(a, s);
+    const char *unq = cbm_unquote_string(a, s);
+    return (char *)(unq ? unq : cbm_arena_strdup(a, s));
 }
 
 // Helper: get last path component as local name.
@@ -326,7 +324,7 @@ static TSNode find_es_source_node(TSNode node) {
         for (int j = (int)nc - SKIP_ONE; j >= 0; j--) {
             TSNode c = ts_node_child(node, (uint32_t)j);
             const char *ck = ts_node_type(c);
-            if (strcmp(ck, "string") == 0 || strcmp(ck, "string_literal") == 0) {
+            if (cbm_is_string_node_type(ck)) {
                 return c;
             }
         }
@@ -463,8 +461,7 @@ static bool process_commonjs_require(CBMExtractCtx *ctx, TSNode call) {
     for (uint32_t i = 0; i < argc; i++) {
         TSNode arg = ts_node_named_child(args, i);
         const char *ak = ts_node_type(arg);
-        if (strcmp(ak, "string") == 0 || strcmp(ak, "string_literal") == 0 ||
-            strcmp(ak, "template_string") == 0) {
+        if (cbm_is_string_node_type(ak) || strcmp(ak, "template_string") == 0) {
             path = strip_quotes(a, cbm_node_text(a, arg, ctx->source));
             break;
         }
@@ -706,7 +703,7 @@ static char *extract_ruby_require_arg(CBMArena *a, TSNode node, const char *sour
     for (uint32_t j = 0; j < ac; j++) {
         TSNode c = ts_node_child(args, j);
         const char *ck = ts_node_type(c);
-        if (strcmp(ck, "string") == 0 || strcmp(ck, "string_literal") == 0) {
+        if (cbm_is_string_node_type(ck)) {
             return strip_quotes(a, cbm_node_text(a, c, source));
         }
     }

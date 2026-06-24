@@ -301,8 +301,7 @@ TSNode cbm_find_child_by_kind(TSNode parent, const char *kind) {
             return child;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* ── Node-type classification: TSSymbol bitset acceleration ───────────────
@@ -713,8 +712,7 @@ TSNode cbm_find_enclosing_func(TSNode node, CBMLanguage lang) {
         }
         cur = parent;
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Get the name of a function node (basic: try "name" field)
@@ -1212,4 +1210,60 @@ int cbm_classify_string(const char *str, int len) {
     }
 
     return NOT_FOUND;
+}
+
+// --- Shared string literal utilities -----------------------------------------
+
+const char *cbm_unquote_string(CBMArena *a, const char *s) {
+    if (!s || !s[0]) {
+        return NULL;
+    }
+    while (*s == ' ' || *s == '\t') {
+        s++;
+    }
+    size_t len = strlen(s);
+    if (len < CBM_QUOTE_PAIR) {
+        return NULL;
+    }
+    char first = s[0];
+    char last = s[len - CBM_QUOTE_OFFSET];
+    if ((first == '"' && last == '"') || (first == '\'' && last == '\'') ||
+        (first == '`' && last == '`')) {
+        return cbm_arena_strndup(a, s + CBM_QUOTE_OFFSET, len - CBM_QUOTE_PAIR);
+    }
+    return NULL;
+}
+
+bool cbm_is_string_node_type(const char *kind) {
+    return kind &&
+           (strcmp(kind, "string") == 0 || strcmp(kind, "string_literal") == 0 ||
+            strcmp(kind, "interpreted_string_literal") == 0 ||
+            strcmp(kind, "raw_string_literal") == 0 || strcmp(kind, "string_content") == 0);
+}
+
+const char *cbm_enclosing_func_name(CBMArena *a, TSNode node, const char *source) {
+    static const char *func_types[] = {
+        "function_declaration", "method_definition",  "arrow_function",
+        "function_expression",  "function",            "method_signature",
+        "function_definition",  "method_declaration",  "function_item",
+        "def",                  NULL,
+    };
+    TSNode parent = ts_node_parent(node);
+    while (!ts_node_is_null(parent)) {
+        const char *pk = ts_node_type(parent);
+        for (const char **ft = func_types; *ft; ft++) {
+            if (strcmp(pk, *ft) == 0) {
+                TSNode name_node = ts_node_child_by_field_name(parent, TS_FIELD("name"));
+                if (!ts_node_is_null(name_node)) {
+                    char *name = cbm_node_text(a, name_node, source);
+                    if (name && name[0]) {
+                        return name;
+                    }
+                }
+                return NULL;
+            }
+        }
+        parent = ts_node_parent(parent);
+    }
+    return NULL;
 }

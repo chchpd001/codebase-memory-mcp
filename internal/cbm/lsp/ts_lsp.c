@@ -102,8 +102,7 @@ static TSNode find_first_kind(TSNode node, const char *kind) {
         if (!ts_node_is_null(c) && strcmp(ts_node_type(c), kind) == 0)
             return c;
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static void ts_emit_resolved_call(TSLSPContext *ctx, const char *callee_qn, const char *strategy,

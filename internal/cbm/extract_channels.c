@@ -48,21 +48,9 @@ typedef struct {
 
 /* ── String literal helpers ──────────────────────────────────────── */
 
+/* Delegates to the shared cbm_unquote_string utility. */
 static const char *unquote_string(CBMArena *a, const char *s) {
-    if (!s) {
-        return NULL;
-    }
-    size_t len = strlen(s);
-    if (len < CBM_QUOTE_PAIR) {
-        return NULL;
-    }
-    char first = s[0];
-    char last = s[len - CBM_QUOTE_OFFSET];
-    if ((first == '"' && last == '"') || (first == '\'' && last == '\'') ||
-        (first == '`' && last == '`')) {
-        return cbm_arena_strndup(a, s + CBM_QUOTE_OFFSET, len - CBM_QUOTE_PAIR);
-    }
-    return NULL;
+    return cbm_unquote_string(a, s);
 }
 
 /* Extract a literal channel name from an argument node.  Returns NULL if the
@@ -70,9 +58,7 @@ static const char *unquote_string(CBMArena *a, const char *s) {
  * resolution via the constant table). */
 static const char *literal_from_arg(CBMExtractCtx *ctx, TSNode arg) {
     const char *kind = ts_node_type(arg);
-    if (strcmp(kind, "string") != 0 && strcmp(kind, "string_literal") != 0 &&
-        strcmp(kind, "interpreted_string_literal") != 0 &&
-        strcmp(kind, "raw_string_literal") != 0 && strcmp(kind, "string_content") != 0) {
+    if (!cbm_is_string_node_type(kind)) {
         return NULL;
     }
     char *text = cbm_node_text(ctx->arena, arg, ctx->source);
@@ -114,8 +100,7 @@ static void scan_string_consts_js(CBMExtractCtx *ctx, chan_const_table_t *tbl) {
             if (!ts_node_is_null(name_node) && !ts_node_is_null(value_node)) {
                 const char *nk = ts_node_type(name_node);
                 const char *vk = ts_node_type(value_node);
-                if (strcmp(nk, "identifier") == 0 &&
-                    (strcmp(vk, "string") == 0 || strcmp(vk, "string_literal") == 0)) {
+                if (strcmp(nk, "identifier") == 0 && cbm_is_string_node_type(vk)) {
                     char *name_text = cbm_node_text(ctx->arena, name_node, ctx->source);
                     char *value_text = cbm_node_text(ctx->arena, value_node, ctx->source);
                     const char *unq = unquote_string(ctx->arena, value_text);
@@ -183,27 +168,9 @@ static const char *resolve_identifier(const chan_const_table_t *tbl, const char 
 
 /* ── Enclosing function detection ───────────────────────────────── */
 
+/* Delegates to the shared cbm_enclosing_func_name utility. */
 static const char *enclosing_function_qn(CBMExtractCtx *ctx, TSNode node) {
-    TSNode parent = ts_node_parent(node);
-    while (!ts_node_is_null(parent)) {
-        const char *pk = ts_node_type(parent);
-        if (strcmp(pk, "function_declaration") == 0 || strcmp(pk, "method_definition") == 0 ||
-            strcmp(pk, "arrow_function") == 0 || strcmp(pk, "function_expression") == 0 ||
-            strcmp(pk, "function") == 0 || strcmp(pk, "method_signature") == 0 ||
-            strcmp(pk, "function_definition") == 0 || strcmp(pk, "method_declaration") == 0 ||
-            strcmp(pk, "function_item") == 0 || strcmp(pk, "def") == 0) {
-            TSNode name_node = ts_node_child_by_field_name(parent, TS_FIELD("name"));
-            if (!ts_node_is_null(name_node)) {
-                char *name = cbm_node_text(ctx->arena, name_node, ctx->source);
-                if (name && name[0]) {
-                    return name;
-                }
-            }
-            return NULL;
-        }
-        parent = ts_node_parent(parent);
-    }
-    return NULL;
+    return cbm_enclosing_func_name(ctx->arena, node, ctx->source);
 }
 
 /* ── Channel name extraction from arguments ──────────────────────── */

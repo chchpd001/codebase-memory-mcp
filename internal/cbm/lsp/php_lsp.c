@@ -67,9 +67,7 @@ static TSNode child_named(TSNode parent, const char *kind) {
         if (!ts_node_is_null(c) && strcmp(ts_node_type(c), kind) == 0)
             return c;
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* PHP qualified names use "." in the graph (project.path.module.class[.method]).

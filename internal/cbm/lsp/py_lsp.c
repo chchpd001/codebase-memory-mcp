@@ -225,15 +225,14 @@ static void py_register_lambda(PyLSPContext *ctx, const char *name, TSNode lambd
 }
 
 static TSNode py_lookup_lambda(PyLSPContext *ctx, const char *name) {
-    TSNode null_node = {0};
     if (!ctx || !name)
-        return null_node;
+        return CBM_NULL_TSNODE;
     for (int i = 0; i < ctx->lambda_count; i++) {
         if (ctx->lambdas[i].name && strcmp(ctx->lambdas[i].name, name) == 0) {
             return ctx->lambdas[i].lambda_node;
         }
     }
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* Helper for stripping quotes from a tree-sitter `string` node text. */

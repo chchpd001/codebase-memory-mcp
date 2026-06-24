@@ -221,8 +221,7 @@ static TSNode resolve_lua_func_name(TSNode node) {
     if (!ts_node_is_null(vars) && ts_node_child_count(vars) > 0) {
         return ts_node_child(vars, 0);
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Julia: walk named children to find first identifier.
@@ -239,8 +238,7 @@ static TSNode resolve_julia_func_name(TSNode node) {
         }
         current = first;
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // OCaml: resolve value_definition name from let_binding→pattern.
@@ -252,8 +250,7 @@ static TSNode resolve_ocaml_func_name(TSNode node) {
             return pattern;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // SQL: resolve create_function name from object_reference→identifier or direct identifier.
@@ -277,8 +274,7 @@ static TSNode resolve_zig_test_name(TSNode node) {
             return content;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // VimScript: resolve function_definition name from function_declaration child.
@@ -290,8 +286,7 @@ static TSNode resolve_vimscript_func_name(TSNode node) {
     if (ts_node_named_child_count(node) > 0) {
         return ts_node_named_child(node, 0);
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Resolve function name for scripting/niche languages (Lua, OCaml, SQL, Zig, VimScript, Julia).
@@ -315,8 +310,7 @@ static TSNode resolve_func_name_scripting(TSNode node, CBMLanguage lang, const c
         return resolve_julia_func_name(node);
     }
 
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Lean: resolve function name from declId field.
@@ -354,8 +348,7 @@ static TSNode resolve_haskell_func_name(TSNode node) {
             }
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // CommonLisp: resolve defun name from function_name field or defun_header→sym_lit.
@@ -368,8 +361,7 @@ static TSNode resolve_commonlisp_func_name(TSNode node) {
     if (!ts_node_is_null(header)) {
         return cbm_find_child_by_kind(header, "sym_lit");
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Makefile: resolve rule name from targets child or word fallback.
@@ -390,8 +382,7 @@ static TSNode resolve_elm_func_name(TSNode node) {
     if (!ts_node_is_null(fdl) && ts_node_named_child_count(fdl) > 0) {
         return ts_node_named_child(fdl, 0);
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Wolfram: resolve set/set_delayed name from LHS apply→symbol.
@@ -414,8 +405,7 @@ static TSNode resolve_wolfram_func_name(TSNode node) {
             return lhs;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Resolve function name for FP/scientific languages.
@@ -453,8 +443,7 @@ static TSNode resolve_func_name_fp(TSNode node, CBMLanguage lang, const char *ki
         return resolve_wolfram_func_name(node);
     }
 
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Check if a node type is a terminal C declarator name.
@@ -474,8 +463,7 @@ static TSNode resolve_qualified_name(TSNode decl) {
             return found;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // C++/CUDA: out-of-line method definitions name the function with a qualified
@@ -548,8 +536,7 @@ static TSNode resolve_c_declarator_name(TSNode node) {
         }
         decl = inner;
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // R: resolve function_definition name from parent binary_operator lhs.
@@ -567,8 +554,7 @@ static TSNode resolve_r_func_name(TSNode node) {
             return lhs;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Max descent for the (System)Verilog name-wrapper search (module/class headers
@@ -598,8 +584,7 @@ static TSNode find_first_descendant_by_kind(TSNode node,
             return found;
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Forward declaration for mutual recursion.
@@ -632,8 +617,7 @@ static TSNode find_cpp_template_inner_node(TSNode node, CBMLanguage lang) {
             }
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Try arrow_function name via parent variable_declarator (top-level resolution)
@@ -656,8 +640,7 @@ static TSNode resolve_toplevel_arrow_name(TSNode node, const char *kind) {
     if (strcmp(pk, "pair") == 0) {
         return ts_node_child_by_field_name(parent, TS_FIELD("key"));
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Try C/C++/CUDA/GLSL function_definition declarator name or template unwrap.
@@ -677,8 +660,7 @@ static TSNode resolve_func_name_c_family(TSNode *node_ptr, CBMLanguage lang, con
         strcmp(kind, "function_definition") == 0) {
         return resolve_c_declarator_name(*node_ptr);
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Resolve the name node for a function, handling language-specific quirks.
@@ -1025,8 +1007,7 @@ static TSNode resolve_func_name(TSNode node, CBMLanguage lang) {
 
         break;
     } /* end template depth loop */
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Check for export_statement ancestor (JS/TS/TSX)
@@ -1202,15 +1183,14 @@ static const char *extract_route_path_from_args(CBMArena *a, TSNode args, const 
     for (uint32_t ai = 0; ai < nc && ai < DECORATOR_SCAN_LIMIT; ai++) {
         TSNode arg = ts_node_named_child(args, ai);
         const char *ak = ts_node_type(arg);
-        if (strcmp(ak, "string") != 0 && strcmp(ak, "string_literal") != 0 &&
-            strcmp(ak, "interpreted_string_literal") != 0) {
+        if (!cbm_is_string_node_type(ak)) {
             continue;
         }
         char *path = cbm_node_text(a, arg, source);
         if (path) {
-            int plen = (int)strlen(path);
-            if (plen >= PAIR_CHARS && (path[0] == '"' || path[0] == '\'')) {
-                path = cbm_arena_strndup(a, path + SKIP_CHAR, (size_t)(plen - PAIR_CHARS));
+            const char *unq = cbm_unquote_string(a, path);
+            if (unq) {
+                path = (char *)unq;
             }
             if (path && path[0] == '/') {
                 return path;
@@ -2575,8 +2555,7 @@ static TSNode find_c_params(TSNode func_node) {
         }
         decl = ts_node_child_by_field_name(decl, TS_FIELD("declarator"));
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // C++: resolve trailing return type (auto f() -> Type) on a declarator node.
@@ -3387,8 +3366,7 @@ static TSNode find_class_body(TSNode class_node, CBMLanguage lang) {
             }
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Dart: resolve method name from method_signature/function_signature.
@@ -3406,8 +3384,7 @@ static TSNode resolve_dart_method_name(TSNode child, const char *ck) {
     if (strcmp(ck, "function_signature") == 0) {
         return cbm_find_child_by_kind(child, "identifier");
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Arrow function: name on parent variable_declarator/field_definition, or the
@@ -3428,8 +3405,7 @@ static TSNode resolve_arrow_func_name(TSNode child) {
             return ts_node_child_by_field_name(parent, TS_FIELD("key"));
         }
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Try to extract method name from a node, with language-specific fallbacks.
@@ -3477,8 +3453,7 @@ static TSNode resolve_method_name(TSNode child, CBMLanguage lang) {
         return resolve_arrow_func_name(child);
     }
 
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 // Push a single method definition
@@ -4284,8 +4259,7 @@ static TSNode resolve_kotlin_var_name(TSNode node) {
         }
         return cbm_find_child_by_kind(var_decl, "identifier");
     }
-    TSNode null_node = {0};
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static void extract_vars_jvm(CBMExtractCtx *ctx, TSNode node, CBMArena *a) {
