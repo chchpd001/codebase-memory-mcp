@@ -13,25 +13,14 @@
 /* Minimum length for an env var name (e.g., "DB"). */
 enum { MIN_ENV_NAME_LEN = 2 };
 
-// Unquote a string literal: "foo" -> foo, 'foo' -> foo
+// Unquote a string literal — delegates to shared cbm_unquote_string.
+// Returns the original string unchanged when no quotes are detected.
 static const char *unquote(CBMArena *a, const char *s) {
     if (!s || !s[0]) {
         return NULL;
     }
-    // Trim whitespace
-    while (*s == ' ' || *s == '\t') {
-        s++;
-    }
-    size_t len = strlen(s);
-    if (len >= CBM_QUOTE_PAIR) {
-        char first = s[0];
-        char last = s[len - CBM_QUOTE_OFFSET];
-        if ((first == '"' && last == '"') || (first == '\'' && last == '\'') ||
-            (first == '`' && last == '`')) {
-            return cbm_arena_strndup(a, s + CBM_QUOTE_OFFSET, len - CBM_QUOTE_PAIR);
-        }
-    }
-    return s;
+    const char *unq = cbm_unquote_string(a, s);
+    return unq ? unq : s;
 }
 
 // Extract env key from a function call like os.Getenv("KEY").

@@ -79,6 +79,27 @@ bool cbm_is_module_level(TSNode node, CBMLanguage lang);
 // node being classified.
 bool cbm_is_module_level_p(TSNode parent, CBMLanguage lang);
 
+// --- String literal utilities ---
+
+// Unquote a string literal: strip surrounding quotes (", ', `) and return an
+// arena-allocated copy of the inner content.  Handles optional leading
+// whitespace.  Returns NULL if input is NULL/empty or too short to contain a
+// quoted pair.  Consolidates strip_quotes / unquote_string / unquote variants
+// that were duplicated across extract_calls.c, extract_imports.c,
+// extract_channels.c, and extract_env_accesses.c.
+const char *cbm_unquote_string(CBMArena *a, const char *s);
+
+// Check if a tree-sitter node type represents a string literal.  Matches the
+// set: "string", "string_literal", "interpreted_string_literal",
+// "raw_string_literal", "string_content".  Replaces is_string_like and
+// inline strcmp chains scattered across extract_*.c files.
+bool cbm_is_string_node_type(const char *kind);
+
+// Convenience: get the enclosing function name (not QN) by walking the parent
+// chain.  Returns arena-allocated name or NULL.  Replaces the local
+// enclosing_function_qn helper in extract_channels.c.
+const char *cbm_enclosing_func_name(CBMArena *a, TSNode node, const char *source);
+
 // --- FQN computation ---
 
 // Compute qualified name: project.rel_path_parts.name
@@ -89,5 +110,10 @@ char *cbm_fqn_module(CBMArena *a, const char *project, const char *rel_path);
 
 // Folder QN: project.dir_parts
 char *cbm_fqn_folder(CBMArena *a, const char *project, const char *rel_dir);
+
+// --- Null TSNode convenience ------------------------------------------------
+// Eliminates the pervasive `TSNode null_node = {0}; return null_node;` pattern.
+// Expands to a compound literal valid in C11.
+#define CBM_NULL_TSNODE ((TSNode){0})
 
 #endif // CBM_HELPERS_H

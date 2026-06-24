@@ -39,23 +39,18 @@ static const char *lookup_string_constant(const CBMExtractCtx *ctx, const char *
     return NULL;
 }
 
-/* Check if a node type is a string literal */
-static int is_string_like(const char *kind) {
-    return (strcmp(kind, "string") == 0 || strcmp(kind, "string_literal") == 0 ||
-            strcmp(kind, "interpreted_string_literal") == 0 ||
-            strcmp(kind, "raw_string_literal") == 0 || strcmp(kind, "string_content") == 0);
-}
+/* Check if a node type is a string literal — delegates to shared helper. */
+#define is_string_like(kind) cbm_is_string_node_type(kind)
 
-/* Strip surrounding quotes from a string, return arena-allocated copy */
+/* Strip surrounding quotes — delegates to shared cbm_unquote_string.
+ * Returns the original text unchanged when no quotes are detected
+ * (preserving the legacy call-site contract). */
 static const char *strip_quotes(CBMArena *a, const char *text) {
     if (!text || !text[0]) {
         return NULL;
     }
-    int len = (int)strlen(text);
-    if (len >= CBM_QUOTE_PAIR && (text[0] == '"' || text[0] == '\'')) {
-        return cbm_arena_strndup(a, text + CBM_QUOTE_OFFSET, (size_t)(len - CBM_QUOTE_PAIR));
-    }
-    return text;
+    const char *unq = cbm_unquote_string(a, text);
+    return unq ? unq : text;
 }
 
 // Forward declarations

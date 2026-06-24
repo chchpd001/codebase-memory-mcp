@@ -208,9 +208,7 @@ static TSNode child_by_kind(TSNode parent, const char *kind) {
         if (strcmp(ts_node_type(c), kind) == 0)
             return c;
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static int count_call_args(TSNode call_node) {

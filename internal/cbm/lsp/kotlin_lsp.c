@@ -107,9 +107,7 @@ static TSNode kt_name_child(TSNode node) {
             return n;
         }
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static bool kt_node_is(TSNode n, const char *kind) {
@@ -143,9 +141,7 @@ static TSNode kt_child_kind(TSNode parent, const char *kind) {
             return c;
         }
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static TSNode kt_child_kind_named(TSNode parent, const char *kind) {
@@ -159,9 +155,7 @@ static TSNode kt_child_kind_named(TSNode parent, const char *kind) {
             return c;
         }
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 static TSNode kt_field_named(TSNode parent, const char *field) {
@@ -174,9 +168,7 @@ static TSNode kt_field_named(TSNode parent, const char *field) {
 /* Find the first descendant matching kind, depth-first, capped at max_depth. */
 static TSNode kt_find_descendant_kind(TSNode node, const char *kind, int max_depth) {
     if (ts_node_is_null(node) || max_depth <= 0) {
-        TSNode null_node;
-        memset(&null_node, 0, sizeof(null_node));
-        return null_node;
+        return CBM_NULL_TSNODE;
     }
     if (strcmp(ts_node_type(node), kind) == 0) {
         return node;
@@ -188,9 +180,7 @@ static TSNode kt_find_descendant_kind(TSNode node, const char *kind, int max_dep
             return found;
         }
     }
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* Return last segment after final '.'. */
@@ -313,13 +303,11 @@ static void kt_emit_resolved(KotlinLSPContext *ctx, const char *callee_qn, const
  * extension function. */
 static TSNode kt_find_extension_receiver(KotlinLSPContext *ctx, TSNode func_node, TSNode name_node,
                                          char **recv_text_out) {
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
     if (recv_text_out) {
         *recv_text_out = NULL;
     }
     if (ts_node_is_null(func_node) || ts_node_is_null(name_node)) {
-        return null_node;
+        return CBM_NULL_TSNODE;
     }
     /* Try field first (some grammar variants expose this). */
     TSNode by_field = kt_field_named(func_node, "receiver");
@@ -349,7 +337,7 @@ static TSNode kt_find_extension_receiver(KotlinLSPContext *ctx, TSNode func_node
             return c;
         }
     }
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* Extract the return type node from a function_declaration. The grammar
@@ -357,10 +345,8 @@ static TSNode kt_find_extension_receiver(KotlinLSPContext *ctx, TSNode func_node
  * named child appearing AFTER the `function_value_parameters` and
  * BEFORE the `function_body`. */
 static TSNode kt_find_return_type(TSNode func_node) {
-    TSNode null_node;
-    memset(&null_node, 0, sizeof(null_node));
     if (ts_node_is_null(func_node)) {
-        return null_node;
+        return CBM_NULL_TSNODE;
     }
     TSNode by_field = kt_field_named(func_node, "type");
     if (!ts_node_is_null(by_field)) {
@@ -393,7 +379,7 @@ static TSNode kt_find_return_type(TSNode func_node) {
             return c;
         }
     }
-    return null_node;
+    return CBM_NULL_TSNODE;
 }
 
 /* Build a CBM_TYPE_FUNC signature carrying just the return type, so that
